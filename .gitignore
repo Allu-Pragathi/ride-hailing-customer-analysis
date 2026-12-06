@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/subride_reviews_raw.csv

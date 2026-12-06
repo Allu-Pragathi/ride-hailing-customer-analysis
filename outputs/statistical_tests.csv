@@ -1,0 +1,4 @@
+comparison,method,n,statistic,degrees_of_freedom,p_value,effect_size_name,effect_size,diagnostic
+App and five-star rating distribution,Pearson chi-square test of independence,1338,50.45374679047602,8,3.342984454172267e-08,Cramer's V,0.13731047107665525,Minimum expected cell count: 20.6
+Ordinal rating distribution across apps,Kruskal-Wallis rank-sum test,1338,39.54580454285358,2,2.5866499051018423e-09,Epsilon-squared,0.028124198159440884,Two-sided omnibus comparison of rating ranks.
+Subjectivity label and low rating (1–2 stars),Continuity-corrected chi-square test of independence,1338,14.150930859330542,1,0.0001687136070776894,Phi coefficient,0.10284056353995563,Low-rating share: objective 65.3%; subjective 53.9%; difference -11.5% pts. Minimum expected cell count: 162.2.

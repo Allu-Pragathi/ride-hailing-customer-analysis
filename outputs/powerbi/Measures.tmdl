@@ -1,0 +1,227 @@
+table Measures
+
+    /// Count of reviews in the current filter context.
+    measure 'Total Reviews' = COUNTROWS('Reviews')
+        formatString: #,##0
+        displayFolder: '01 Core'
+
+    /// Review count with star-rating selection removed.
+    measure 'Reviews Excluding Rating Filter' = CALCULATE([Total Reviews], REMOVEFILTERS('Reviews'[Rating]))
+        formatString: #,##0
+        displayFolder: '01 Core'
+
+    /// Mean star rating on the 1 to 5 scale.
+    measure 'Average Rating' = AVERAGE('Reviews'[Rating])
+        formatString: 0.00
+        displayFolder: '01 Core'
+
+    /// Median star rating; useful alongside the mean for an ordinal scale.
+    measure 'Median Rating' = MEDIAN('Reviews'[Rating])
+        formatString: 0.0
+        displayFolder: '01 Core'
+
+    /// Population standard deviation in the observed review sample.
+    measure 'Rating Standard Deviation' = STDEV.P('Reviews'[Rating])
+        formatString: 0.00
+        displayFolder: '01 Core'
+
+    /// Count of 1 to 2 star reviews, ignoring a rating slicer.
+    measure 'Low-Star Reviews' = CALCULATE([Total Reviews], REMOVEFILTERS('Reviews'[Rating]), 'Reviews'[Rating] <= 2)
+        formatString: #,##0
+        displayFolder: '02 Rating Mix'
+
+    /// Share of reviews rated 1 or 2, ignoring a rating slicer.
+    measure 'Low-Star Share' = DIVIDE([Low-Star Reviews], [Reviews Excluding Rating Filter])
+        formatString: 0.0%
+        displayFolder: '02 Rating Mix'
+
+    /// Count of 4 to 5 star reviews, ignoring a rating slicer.
+    measure 'High-Star Reviews' = CALCULATE([Total Reviews], REMOVEFILTERS('Reviews'[Rating]), 'Reviews'[Rating] >= 4)
+        formatString: #,##0
+        displayFolder: '02 Rating Mix'
+
+    /// Share of reviews rated 4 or 5, ignoring a rating slicer.
+    measure 'High-Star Share' = DIVIDE([High-Star Reviews], [Reviews Excluding Rating Filter])
+        formatString: 0.0%
+        displayFolder: '02 Rating Mix'
+
+    /// High-star share minus low-star share; descriptive, not a satisfaction score.
+    measure 'High-Low Share Gap' = [High-Star Share] - [Low-Star Share]
+        formatString: +0.0%;-0.0%;0.0%
+        displayFolder: '02 Rating Mix'
+
+    /// Share in a star category within the current app and label context.
+    measure 'Rating Share' = DIVIDE([Total Reviews], CALCULATE([Total Reviews], REMOVEFILTERS('Reviews'[Rating])))
+        formatString: 0.0%
+        displayFolder: '02 Rating Mix'
+
+    /// App's share of the currently selected review sample.
+    measure 'App Sample Share' = DIVIDE([Reviews Excluding Rating Filter], CALCULATE([Reviews Excluding Rating Filter], REMOVEFILTERS('Reviews'[App])))
+        formatString: 0.0%
+        displayFolder: '03 App Comparison'
+
+    /// Difference from the all-app mean under other active filters.
+    measure 'Average Rating vs All Apps' = [Average Rating] - CALCULATE([Average Rating], REMOVEFILTERS('Reviews'[App]))
+        formatString: +0.00;-0.00;0.00
+        displayFolder: '03 App Comparison'
+
+    /// Ranks apps by mean rating within the visible app selection.
+    measure 'App Rating Rank' = RANKX(ALLSELECTED('Reviews'[App]), [Average Rating], , DESC, DENSE)
+        formatString: 0
+        displayFolder: '03 App Comparison'
+
+    /// Number of apps in the current context.
+    measure 'Apps Represented' = DISTINCTCOUNT('Reviews'[App])
+        formatString: 0
+        displayFolder: '03 App Comparison'
+
+    /// Count of reviews labeled Subjective by the dataset authors.
+    measure 'Subjective Reviews' = CALCULATE([Total Reviews], 'Reviews'[Subjectivity] = "Subjective")
+        formatString: #,##0
+        displayFolder: '04 Review Language'
+
+    /// Subjective share of the current app-filtered sample.
+    measure 'Subjective Share' = DIVIDE([Subjective Reviews], CALCULATE([Total Reviews], REMOVEFILTERS('Reviews'[Subjectivity])))
+        formatString: 0.0%
+        displayFolder: '04 Review Language'
+
+    /// Within-label share of 1 to 2 star reviews.
+    measure 'Low-Star Share by Subjectivity' = DIVIDE([Low-Star Reviews], [Reviews Excluding Rating Filter])
+        formatString: 0.0%
+        displayFolder: '04 Review Language'
+
+    /// Low-star reviews matching the selected exploratory topic; topics can overlap.
+    measure 'Theme Low-Star Reviews' = ```
+            VAR _theme = SELECTEDVALUE('Themes'[Theme])
+            RETURN
+                IF(
+                    ISBLANK(_theme),
+                    BLANK(),
+                    CALCULATE(
+                        [Total Reviews],
+                        REMOVEFILTERS('Reviews'[Rating]),
+                        'Reviews'[Rating] <= 2,
+                        FILTER(
+                            ALL('Reviews'[English Review]),
+                            VAR _text = LOWER('Reviews'[English Review])
+                            RETURN
+                                SWITCH(
+                                    _theme,
+                                    "Driver experience",
+                                    CONTAINSSTRING(_text, "driver") ||
+                                        CONTAINSSTRING(_text, "rider") ||
+                                        CONTAINSSTRING(_text, "rude") ||
+                                        CONTAINSSTRING(_text, "polite") ||
+                                        CONTAINSSTRING(_text, "attitude"),
+                                    "Waiting and trip issues",
+                                    CONTAINSSTRING(_text, "wait") ||
+                                        CONTAINSSTRING(_text, "waiting") ||
+                                        CONTAINSSTRING(_text, "late") ||
+                                        CONTAINSSTRING(_text, "delay") ||
+                                        CONTAINSSTRING(_text, "pickup") ||
+                                        CONTAINSSTRING(_text, "pick up") ||
+                                        CONTAINSSTRING(_text, "cancel"),
+                                    "Fare and payment",
+                                    CONTAINSSTRING(_text, "price") ||
+                                        CONTAINSSTRING(_text, "cost") ||
+                                        CONTAINSSTRING(_text, "fare") ||
+                                        CONTAINSSTRING(_text, "charge") ||
+                                        CONTAINSSTRING(_text, "payment") ||
+                                        CONTAINSSTRING(_text, "pay") ||
+                                        CONTAINSSTRING(_text, "expensive") ||
+                                        CONTAINSSTRING(_text, "fee"),
+                                    "App and technology",
+                                    CONTAINSSTRING(_text, "app") ||
+                                        CONTAINSSTRING(_text, "application") ||
+                                        CONTAINSSTRING(_text, "error") ||
+                                        CONTAINSSTRING(_text, "crash") ||
+                                        CONTAINSSTRING(_text, "gps") ||
+                                        CONTAINSSTRING(_text, "map") ||
+                                        CONTAINSSTRING(_text, "interface"),
+                                    "Customer support",
+                                    CONTAINSSTRING(_text, "support") ||
+                                        CONTAINSSTRING(_text, "help") ||
+                                        CONTAINSSTRING(_text, "contact") ||
+                                        CONTAINSSTRING(_text, "complaint") ||
+                                        CONTAINSSTRING(_text, "response"),
+                                    FALSE()
+                                )
+                        )
+                    )
+                )
+            ```
+        formatString: #,##0
+        displayFolder: '05 Exploratory Themes'
+
+    /// Share of low-star reviews matching a selected topic; not mutually exclusive.
+    measure 'Theme Low-Star Share' = DIVIDE([Theme Low-Star Reviews], [Low-Star Reviews])
+        formatString: 0.0%
+        displayFolder: '05 Exploratory Themes'
+
+    /// Sum of theme matches; a review can count under more than one topic.
+    measure 'Low-Star Theme Mentions' = SUMX(VALUES('Themes'[Theme]), [Theme Low-Star Reviews])
+        formatString: #,##0
+        displayFolder: '05 Exploratory Themes'
+
+    /// Distinct low-star reviews with at least one exploratory keyword match.
+    measure 'Low-Star Reviews with Any Topic' = ```
+            CALCULATE(
+                    DISTINCTCOUNT('Reviews'[Source Record Number]),
+                    REMOVEFILTERS('Reviews'[Rating]),
+                    'Reviews'[Rating] <= 2,
+                    FILTER(
+                        ALL('Reviews'[English Review]),
+                        VAR _text = LOWER('Reviews'[English Review])
+                        RETURN
+                            CONTAINSSTRING(_text, "app") ||
+                                CONTAINSSTRING(_text, "application") ||
+                                CONTAINSSTRING(_text, "attitude") ||
+                                CONTAINSSTRING(_text, "cancel") ||
+                                CONTAINSSTRING(_text, "charge") ||
+                                CONTAINSSTRING(_text, "complaint") ||
+                                CONTAINSSTRING(_text, "contact") ||
+                                CONTAINSSTRING(_text, "cost") ||
+                                CONTAINSSTRING(_text, "crash") ||
+                                CONTAINSSTRING(_text, "delay") ||
+                                CONTAINSSTRING(_text, "driver") ||
+                                CONTAINSSTRING(_text, "error") ||
+                                CONTAINSSTRING(_text, "expensive") ||
+                                CONTAINSSTRING(_text, "fare") ||
+                                CONTAINSSTRING(_text, "fee") ||
+                                CONTAINSSTRING(_text, "gps") ||
+                                CONTAINSSTRING(_text, "help") ||
+                                CONTAINSSTRING(_text, "interface") ||
+                                CONTAINSSTRING(_text, "late") ||
+                                CONTAINSSTRING(_text, "map") ||
+                                CONTAINSSTRING(_text, "pay") ||
+                                CONTAINSSTRING(_text, "payment") ||
+                                CONTAINSSTRING(_text, "pick up") ||
+                                CONTAINSSTRING(_text, "pickup") ||
+                                CONTAINSSTRING(_text, "polite") ||
+                                CONTAINSSTRING(_text, "price") ||
+                                CONTAINSSTRING(_text, "response") ||
+                                CONTAINSSTRING(_text, "rider") ||
+                                CONTAINSSTRING(_text, "rude") ||
+                                CONTAINSSTRING(_text, "support") ||
+                                CONTAINSSTRING(_text, "wait") ||
+                                CONTAINSSTRING(_text, "waiting")
+                    )
+                )
+            ```
+        formatString: #,##0
+        displayFolder: '05 Exploratory Themes'
+
+    /// Share of low-star reviews that match one or more topic keywords.
+    measure 'Theme Coverage Share' = DIVIDE([Low-Star Reviews with Any Topic], [Low-Star Reviews])
+        formatString: 0.0%
+        displayFolder: '05 Exploratory Themes'
+
+    column Placeholder
+        dataType: int64
+        isHidden
+        sourceColumn: Placeholder
+        summarizeBy: none
+
+    partition Measures = m
+        mode: import
+        source = #table(type table [Placeholder = Int64.Type], {})

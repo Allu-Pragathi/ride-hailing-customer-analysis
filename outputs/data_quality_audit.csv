@@ -1,0 +1,13 @@
+check,value,detail
+Published source records,1338,Rows in the consolidated source CSV.
+Cleaned records,1338,Rows retained after required-field and range checks.
+Records excluded,0,Source records not present in the cleaned table.
+Exact duplicate source rows,0,Exact row duplicates in the raw source export.
+Duplicate cleaned record numbers,0,Expected to be zero; IDs preserve source row order.
+Invalid ratings in cleaned data,0,Expected rating range is 1–5.
+Blank cleaned app or review fields,0,Required cleaned text and label fields should be populated.
+Blank raw score values,0,Blank check on the source field before cleaning.
+Blank raw app values,0,Blank check on the source field before cleaning.
+Blank raw review values,0,Blank check on the source field before cleaning.
+Blank raw translated_review values,0,Blank check on the source field before cleaning.
+Blank raw label values,0,Blank check on the source field before cleaning.
